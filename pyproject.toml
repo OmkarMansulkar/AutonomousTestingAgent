@@ -1,0 +1,86 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "autonomous-testing-agent"
+version = "0.1.0"
+description = "An agent that explores Python code, generates and runs tests in a sandbox, and reports real bugs with evidence."
+readme = "README.md"
+requires-python = ">=3.12"
+# Direct dependencies are pinned to the stack verified on 2026-10-10.
+# requirements.lock pins the transitive ones too.
+dependencies = [
+    "langgraph==1.2.14",
+    "langchain==1.4.4",
+    "langchain-core==1.6.9",
+    "langchain-openai==1.7.0",
+    "langsmith==0.14.7",
+    "pydantic==2.14.0",
+    "pyyaml==6.0.3",
+    "python-dotenv==1.2.4",
+    "langgraph-checkpoint-sqlite==3.1.1",
+    "aiosqlite==0.22.1",
+]
+
+[project.scripts]
+ata = "ata.cli:main"
+
+[project.optional-dependencies]
+# One extra per additional provider. Installing the extra and editing
+# config/default.yaml is all it takes to switch; no code imports these.
+anthropic = ["langchain-anthropic==1.7.5"]
+google = ["langchain-google-genai==4.4.1"]
+ollama = ["langchain-ollama==1.1.0"]
+# Checkpointing moved into core dependencies in Phase 8; kept as an extra for compatibility.
+checkpoint = ["langgraph-checkpoint-sqlite==3.1.1", "aiosqlite==0.22.1"]
+dev = [
+    "pytest==9.1.1",
+    "pytest-asyncio==1.4.0",
+    "ruff==0.17.0",
+    "mypy==2.4.0",
+    "types-PyYAML==6.0.12.20260906",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ata"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra --strict-markers -m 'not integration and not live'"
+markers = [
+    "integration: needs Docker; run with `pytest -m integration`",
+    "live: calls a real model API and needs a key; run with `pytest -m live`",
+]
+filterwarnings = ["error::DeprecationWarning:ata.*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+# The case files are data: their exact lines are referred to by each case's meta.yaml.
+extend-exclude = ["evals/dataset"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PTH", "RUF", "ASYNC", "S"]
+ignore = [
+    "S101",  # assert is how tests and internal invariants are written
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Fake keys in tests are not secrets, and test data (XML, source samples) may be long.
+# Container paths under /tmp appear in sample tracebacks, and tests read small files directly.
+"tests/**" = ["S105", "S106", "S108", "E501", "ASYNC240"]
+"evals/**" = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src", "tests", "evals"]
+exclude = ["evals/dataset/"]
+mypy_path = ["src", "."]
+explicit_package_bases = true

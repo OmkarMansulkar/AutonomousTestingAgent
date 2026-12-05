@@ -1,0 +1,8 @@
+id: chunks_tail
+module: batching
+target: chunked
+has_bug: true
+bug_class: dropped_remainder
+bug_lines:
+- 16
+description: The last, shorter chunk is dropped when the length is not a multiple of the size.

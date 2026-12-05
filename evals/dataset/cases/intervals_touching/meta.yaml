@@ -1,0 +1,8 @@
+id: intervals_touching
+module: intervals
+target: merge_intervals
+has_bug: true
+bug_class: boundary_operator
+bug_lines:
+- 13
+description: Intervals that only touch are not merged, because the comparison is strict.

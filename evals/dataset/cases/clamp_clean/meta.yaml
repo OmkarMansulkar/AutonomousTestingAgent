@@ -1,0 +1,7 @@
+id: clamp_clean
+module: ranges
+target: clamp
+has_bug: false
+bug_class: null
+bug_lines: []
+description: A correct function. Any bug reported here is a false report.

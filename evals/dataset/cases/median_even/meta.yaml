@@ -1,0 +1,9 @@
+id: median_even
+module: stats
+target: median
+has_bug: true
+bug_class: wrong_branch
+bug_lines:
+- 17
+description: For an even number of values the upper middle value is returned instead of the mean of the
+  two middle values.

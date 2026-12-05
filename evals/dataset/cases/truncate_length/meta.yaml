@@ -1,0 +1,9 @@
+id: truncate_length
+module: text
+target: truncate
+has_bug: true
+bug_class: off_by_constant
+bug_lines:
+- 15
+description: Cut text comes out three characters longer than the limit, because the dots are added after
+  cutting to the full limit.

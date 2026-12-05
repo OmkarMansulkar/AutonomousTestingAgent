@@ -1,0 +1,78 @@
+# Every tunable value lives here. Code holds no model names, limits or paths.
+#
+# ${VAR} is replaced from the environment (or .env) and fails loudly when unset.
+# ${VAR:-fallback} uses the fallback instead, and the fallback may itself be ${OTHER}.
+# API keys are not settings: each provider reads its own variable (OPENAI_API_KEY, ...).
+
+models:
+  default:
+    provider: openai                  # or anthropic, google_genai, ollama, ... (install the matching extra)
+    model: "${ATA_DEFAULT_MODEL}"
+    temperature: null                 # null = not sent, so the provider's default applies. Reasoning models may reject a value.
+    max_output_tokens: 16000          # on reasoning models this cap includes reasoning tokens, so keep headroom
+    context_window: 128000            # how much we are willing to send; null falls back to the model's profile
+    requests_per_second: 2            # one limiter per provider, shared by all roles; null = no limiter
+    max_retries: 4
+    timeout_s: 120
+    structured_output_method: null    # null = the provider's default; or json_schema, function_calling, json_mode
+    # Provider-specific arguments, passed through untouched (never keys).
+    # use_responses_api is an OpenAI setting: OpenAI's current models offer tool calling
+    # only through its Responses API. Remove it when you change provider.
+    # Ollama ignores max_output_tokens, timeout_s and max_retries: set those to null and
+    # use `extra: {num_predict: 4000}` there. A warning names any setting that is ignored.
+    extra:
+      use_responses_api: true
+
+  # Each role inherits `default` and overrides only what it names.
+  roles:
+    explorer: {}
+    test_gen: {}
+    investigator: {}
+    verifier: {}
+    minimizer:
+      model: "${ATA_CHEAP_MODEL:-${ATA_DEFAULT_MODEL}}"
+    gaps:
+      model: "${ATA_CHEAP_MODEL:-${ATA_DEFAULT_MODEL}}"
+
+agents:
+  # `fixed` until each agent exists (Phase 4, Phase 7) and beats its fixed counterpart in evaluation.
+  explore:
+    mode: fixed                       # agent or fixed
+    max_steps: 10
+    max_tokens: 100000
+  investigate:
+    mode: fixed                       # agent or fixed
+    max_steps: 6
+    max_tokens: 50000
+    max_probes: 3
+  tool_result_max_bytes: 6000
+
+budgets:
+  max_iterations: 4
+  max_tokens: 600000                  # input + output, all roles
+  max_wall_clock_s: 1200              # image build excluded
+  max_tests: 60
+  max_triage_per_iteration: 5
+
+sandbox:
+  backend: docker
+  base_image: python:3.13-slim        # the Python the target runs on
+  harness_packages:                   # test tools installed into the base image, pinned
+    - pytest==9.1.1
+    - pytest-timeout==2.4.0
+    - pytest-cov==7.1.0
+  cpus: 2
+  memory: 2g
+  pids_limit: 256
+  tmpfs_size: 256m
+  build_timeout_s: 600
+  test_timeout_s: 120                 # one container running pytest
+  per_test_timeout_s: 10              # one test inside it
+  probe_timeout_s: 20
+  max_concurrent_containers: 4
+  max_output_bytes: 20000000          # the most the host reads back from one container
+  log_tail_bytes: 4096                # state keeps this much of a log; the full log stays on disk
+
+# Relative paths are resolved against the directory you run `ata` from.
+prompts_dir: prompts
+runs_dir: runs

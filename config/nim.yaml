@@ -1,0 +1,76 @@
+# NVIDIA NIM configuration via the OpenAI-compatible Chat Completions endpoint.
+# Selected via ATA_CONFIG=config/nim.yaml or `--config config/nim.yaml`.
+# Every tunable value lives here. Code holds no model names, limits or paths.
+#
+# ${VAR} is replaced from the environment (or .env) and fails loudly when unset.
+# ${VAR:-fallback} uses the fallback instead, and the fallback may itself be ${OTHER}.
+# API keys are not settings: ChatOpenAI reads OPENAI_API_KEY (set it to your nvapi-... key).
+
+models:
+  default:
+    provider: openai                  # uses langchain-openai against NVIDIA NIM's /v1 endpoint
+    model: "${ATA_DEFAULT_MODEL}"     # e.g. nvidia/nemotron-3.5-super-vl-120b-a12b
+    temperature: null                 # null = not sent, so the provider's default applies
+    max_output_tokens: 49152          # reasoning tokens count against this cap, so keep headroom
+    context_window: 128000            # how much we are willing to send; null falls back to profile
+    requests_per_second: 0.5          # ~30 RPM; stays under NVIDIA NIM trial/free-tier limits
+    max_retries: 4
+    timeout_s: 120
+    structured_output_method: json_schema  # strict schema for analysis/spec roles; code-emitting roles override below
+    extra:
+      base_url: "https://integrate.api.nvidia.com/v1"
+
+  # Each role inherits `default` and overrides only what it names.
+  roles:
+    explorer: {}
+    test_gen:
+      structured_output_method: function_calling  # avoids JSON-string escape corruption in multi-line Python code
+    investigator: {}
+    verifier: {}
+    minimizer:
+      model: "${ATA_CHEAP_MODEL:-${ATA_DEFAULT_MODEL}}"
+      structured_output_method: function_calling
+    gaps:
+      model: "${ATA_CHEAP_MODEL:-${ATA_DEFAULT_MODEL}}"
+
+agents:
+  explore:
+    mode: agent                       # agent or fixed
+    max_steps: 10
+    max_tokens: 100000
+  investigate:
+    mode: fixed                       # agent or fixed
+    max_steps: 6
+    max_tokens: 50000
+    max_probes: 3
+  tool_result_max_bytes: 6000
+
+budgets:
+  max_iterations: 4
+  max_tokens: 600000                  # input + output, all roles
+  max_wall_clock_s: 1200              # image build excluded
+  max_tests: 60
+  max_triage_per_iteration: 5
+
+sandbox:
+  backend: docker
+  base_image: python:3.13-slim        # the Python the target runs on
+  harness_packages:                   # test tools installed into the base image, pinned
+    - pytest==9.1.1
+    - pytest-timeout==2.4.0
+    - pytest-cov==7.1.0
+  cpus: 2
+  memory: 2g
+  pids_limit: 256
+  tmpfs_size: 256m
+  build_timeout_s: 600
+  test_timeout_s: 120                 # one container running pytest
+  per_test_timeout_s: 10              # one test inside it
+  probe_timeout_s: 20
+  max_concurrent_containers: 4
+  max_output_bytes: 20000000          # the most the host reads back from one container
+  log_tail_bytes: 4096                # state keeps this much of a log; the full log stays on disk
+
+# Relative paths are resolved against the directory you run `ata` from.
+prompts_dir: prompts
+runs_dir: runs
