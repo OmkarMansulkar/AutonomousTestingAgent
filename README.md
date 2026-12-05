@@ -22,6 +22,12 @@ final confidence score (up to 1.00) and report are emitted. Graph state is check
 to `runs/<run id>/checkpoints.sqlite` after every step so interrupted or `node_failed` runs
 can be inspected (`ata runs`) and resumed (`ata resume <run id>`).
 
+## Project Description
+
+**Autonomous Testing Agent (`ata`)** is an evidence-grounded, sandboxed bug-discovery system for Python repositories built on **LangGraph**, **LangChain**, **Pydantic**, and **LangSmith**. Given a local repository or remote Git URL (optionally pinned with `--ref`) and a target function or method (`pkg.module:function` or `pkg.module:Class.method`), the agent snapshots the codebase, builds an isolated Docker environment with the project's dependencies and baseline test results, explores the code to extract source-verified behavioral claims, and iteratively generates policy-checked `pytest` suites to uncover potential defects.
+
+Every generated test executes inside a network-disabled, read-only Docker container with strict resource and timeout limits, and failures are triaged through deterministic prechecks and LLM investigation (supporting both `fixed` and bounded tool-calling `agent` modes). Candidate bugs undergo three fresh sandbox reruns to filter flakiness, an independent verification pass, and test minimization before receiving a confidence score and being emitted alongside runnable `failing_tests/`, `report.md`, and `report.json`—with step-by-step SQLite checkpointing (`ata resume`), YAML-based multi-provider model configuration, and a built-in evaluation suite (`evals.run_cases`, `evals.compare`).
+
 ## Setup
 
 You need Python 3.12 or 3.13, and Docker Desktop running.
