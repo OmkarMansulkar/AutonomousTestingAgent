@@ -130,6 +130,8 @@ creates a model, and a unit test fails if another module tries.
 
 ## How a run works
 
+![Autonomous Testing Agent — LangGraph Workflow & Orchestration](docs/workflow_orchestration.jpg)
+
 ```text
 prepare_env -> explore -> generate_tests -> run_tests -> analyze_failure -> verify -> assess -> (generate_tests | report)
 ```
